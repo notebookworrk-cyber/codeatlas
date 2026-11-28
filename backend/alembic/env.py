@@ -19,7 +19,9 @@ from app.models import app_setting  # noqa: E402,F401
 config = context.config
 
 # Use the application's configured data directory, also for the Alembic CLI.
-config.set_main_option("sqlalchemy.url", get_settings().resolved_database_url)
+_settings = get_settings()
+_settings.resolved_data_dir.mkdir(parents=True, exist_ok=True)
+config.set_main_option("sqlalchemy.url", _settings.resolved_database_url)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
