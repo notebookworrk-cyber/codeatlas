@@ -13,49 +13,49 @@ import {
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
-import type { Theme } from "@/app/useTheme";
+import { useRepositoryStore } from "@/stores/repositoryStore";
 
 type NavItem = {
   label: string;
-  to?: string;
+  to?: string | undefined;
   icon: typeof LayoutDashboard;
   enabled: boolean;
 };
 
-const SECTIONS: { title: string; items: NavItem[] }[] = [
-  {
-    title: "Workspace",
-    items: [
-      { label: "Overview", to: "/overview", icon: LayoutDashboard, enabled: true },
-      { label: "Architecture", icon: Network, enabled: false },
-      { label: "Dependencies", icon: Waypoints, enabled: false },
-      { label: "Repository Explorer", icon: Files, enabled: false },
-    ],
-  },
-  {
-    title: "Intelligence",
-    items: [
-      { label: "Impact Analysis", icon: Sparkles, enabled: false },
-      { label: "Code Health", icon: Hexagon, enabled: false },
-      { label: "Git Intelligence", icon: GitBranch, enabled: false },
-    ],
-  },
-  {
-    title: "Tools",
-    items: [
-      { label: "Search", icon: Search, enabled: false },
-      { label: "Documentation", icon: Info, enabled: false },
-      { label: "Settings", to: "/settings", icon: SettingsIcon, enabled: true },
-    ],
-  },
-];
-
 export function AppSidebar() {
+  const current = useRepositoryStore((s) => s.currentRepository);
+  const repoPrefix = current ? `/repo/${current.id}` : "";
+
+  const sections: { title: string; items: NavItem[] }[] = [
+    {
+      title: "Workspace",
+      items: [
+        { label: "Overview", to: current ? `${repoPrefix}/overview` : "/overview", icon: LayoutDashboard, enabled: true },
+        { label: "Architecture", icon: Network, enabled: false },
+        { label: "Dependencies", icon: Waypoints, enabled: false },
+        { label: "Repository Explorer", to: current ? `${repoPrefix}/explorer` : undefined, icon: Files, enabled: Boolean(current) },
+      ],
+    },
+    {
+      title: "Intelligence",
+      items: [
+        { label: "Impact Analysis", icon: Sparkles, enabled: false },
+        { label: "Code Health", icon: Hexagon, enabled: false },
+        { label: "Git Intelligence", icon: GitBranch, enabled: false },
+      ],
+    },
+    {
+      title: "Tools",
+      items: [
+        { label: "Search", icon: Search, enabled: false },
+        { label: "Documentation", icon: Info, enabled: false },
+        { label: "Settings", to: "/settings", icon: SettingsIcon, enabled: true },
+      ],
+    },
+  ];
+
   return (
-    <nav
-      aria-label="Main"
-      className="flex h-full w-[236px] shrink-0 flex-col border-r border-border bg-sidebar"
-    >
+    <nav aria-label="Main" className="flex h-full w-[236px] shrink-0 flex-col border-r border-border bg-sidebar">
       <div className="flex h-12 items-center gap-2 px-3">
         <span className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-accent/15 text-accent">
           <Boxes size={16} aria-hidden="true" />
@@ -67,17 +67,11 @@ export function AppSidebar() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto px-2 py-2">
-        {SECTIONS.map((section) => (
+        {sections.map((section) => (
           <div key={section.title} className="mb-3">
-            <div className="px-2 py-1.5 text-[10px] font-medium uppercase tracking-wider text-muted">
-              {section.title}
-            </div>
+            <div className="px-2 py-1.5 text-[10px] font-medium uppercase tracking-wider text-muted">{section.title}</div>
             <ul className="space-y-0.5">
-              {section.items.map((item) => (
-                <li key={item.label}>
-                  <SidebarLink item={item} />
-                </li>
-              ))}
+              {section.items.map((item) => <li key={item.label}><SidebarLink item={item} /></li>)}
             </ul>
           </div>
         ))}
@@ -85,7 +79,8 @@ export function AppSidebar() {
 
       <div className="border-t border-border p-3 text-[11px] text-muted">
         <div className="font-medium text-fg-subtle">Current repository</div>
-        <div className="mt-0.5 truncate">No repository open</div>
+        <div className="mt-0.5 truncate">{current ? current.name : "No repository open"}</div>
+        <div className="mt-0.5 truncate font-mono text-[10px]">{current ? current.root_path : ""}</div>
       </div>
     </nav>
   );
@@ -93,16 +88,11 @@ export function AppSidebar() {
 
 function SidebarLink({ item }: { item: NavItem }) {
   const Icon = item.icon;
-  const base =
-    "group flex items-center gap-2.5 rounded-[7px] px-2 py-1.5 text-[13px] transition-colors duration-150";
+  const base = "group flex items-center gap-2.5 rounded-[7px] px-2 py-1.5 text-[13px] transition-colors duration-150";
 
   if (!item.enabled || !item.to) {
     return (
-      <div
-        className={`${base} cursor-not-allowed text-muted/70`}
-        aria-disabled="true"
-        title={`${item.label} — available in a later milestone`}
-      >
+      <div className={`${base} cursor-not-allowed text-muted/70`} aria-disabled="true" title={`${item.label} — available in a later milestone`}>
         <Icon size={15} aria-hidden="true" />
         <span className="truncate">{item.label}</span>
       </div>
@@ -112,18 +102,10 @@ function SidebarLink({ item }: { item: NavItem }) {
   return (
     <NavLink
       to={item.to}
-      className={({ isActive }) =>
-        `${base} ${
-          isActive
-            ? "bg-elevated text-fg"
-            : "text-fg-subtle hover:bg-hover hover:text-fg"
-        }`
-      }
+      className={({ isActive }) => `${base} ${isActive ? "bg-elevated text-fg" : "text-fg-subtle hover:bg-hover hover:text-fg"}`}
     >
       <Icon size={15} aria-hidden="true" />
       <span className="truncate">{item.label}</span>
     </NavLink>
   );
 }
-
-export type { Theme };

@@ -10,14 +10,12 @@ test("first launch renders a real onboarding screen and app shell", async ({ pag
   await page.goto("/");
 
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "See how your code works together." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "See how your code works together." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Open Repository" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose folder…" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open & index" })).toBeDisabled();
   await expect(page.getByText("No repository open").first()).toBeVisible();
-
-  // No fake data / no decorative dead buttons that pretend to work.
-  const openRepo = page.getByRole("button", { name: "Open Repository" });
-  await expect(openRepo).toBeDisabled();
+  await expect(page.getByText("No recent projects")).toBeVisible();
 
   // Theme toggle is real and persists.
   const before = await page.evaluate(() => document.documentElement.dataset.theme);

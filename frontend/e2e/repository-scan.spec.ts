@@ -1,0 +1,27 @@
+import { expect, test } from "@playwright/test";
+import { resolve } from "node:path";
+
+const fixture = resolve("..", "fixtures", "01-python-basic");
+
+test("open a local repository, index it, browse files, view source", async ({ page }) => {
+  await page.goto("/");
+
+  await page.getByLabel("Repository path").fill(fixture);
+  await page.getByRole("button", { name: "Open & index" }).click();
+
+  await page.waitForURL(/\/repo\/[^/]+\/overview/);
+  await expect(page.getByRole("heading", { name: "01-python-basic" })).toBeVisible();
+
+  // wait for scan to finish
+  await expect(page.getByText("indexed", { exact: false }).first()).toBeVisible({ timeout: 15_000 });
+
+  // navigate to explorer
+  await page.getByRole("link", { name: "Repository Explorer" }).click();
+  await page.waitForURL(/\/repo\/[^/]+\/explorer/);
+
+  await expect(page.getByRole("button", { name: "main.py" })).toBeVisible();
+  await page.getByRole("button", { name: "main.py" }).click();
+
+  await expect(page.getByText("def main").first()).toBeVisible();
+  await expect(page.getByText("main.py").first()).toBeVisible();
+});

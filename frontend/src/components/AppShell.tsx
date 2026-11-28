@@ -1,12 +1,13 @@
-import type { ReactNode } from "react";
 import { Outlet } from "react-router-dom";
 
 import { useTheme } from "@/app/useTheme";
 import { AppSidebar } from "@/components/AppSidebar";
 import { TopBar } from "@/components/TopBar";
+import { useRepositoryStore } from "@/stores/repositoryStore";
 
 export function AppShell() {
   const { theme, toggleTheme } = useTheme();
+  const currentRepository = useRepositoryStore((s) => s.currentRepository);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-bg text-fg">
@@ -16,23 +17,25 @@ export function AppShell() {
         <main className="min-h-0 flex-1 overflow-auto">
           <Outlet />
         </main>
-        <StatusBar />
+        <StatusBar
+          repositoryName={currentRepository?.name ?? null}
+          indexState={currentRepository?.index_state ?? "no repository"}
+        />
       </div>
     </div>
   );
 }
 
-function StatusBar() {
+function StatusBar({ repositoryName, indexState }: { repositoryName: string | null; indexState: string }) {
   return (
     <div className="flex h-7 items-center justify-between border-t border-border bg-sidebar px-3 text-[11px] text-muted">
-      <span className="flex items-center gap-1.5">
-        <span className="inline-block h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
-        <span>No repository indexed</span>
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-success" aria-hidden="true" />
+        <span className="truncate">
+          {repositoryName ? `${repositoryName} · ${indexState}` : "No repository indexed"}
+        </span>
       </span>
-      <span className="font-mono">CODEATLAS v0.1.0 · local-first</span>
+      <span className="shrink-0 font-mono">CODEATLAS v0.1.0 · local-first</span>
     </div>
   );
 }
-
-// Re-exported for callers that render the shell with explicit children.
-export type AppShellProps = { children?: ReactNode };

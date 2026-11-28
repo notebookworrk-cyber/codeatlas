@@ -8,6 +8,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.analysis.scan_service import recover_interrupted_runs
+from app.api.repositories import router as repositories_router
 from app.api.system import router as system_router
 from app.config import APP_NAME, APP_VERSION, get_settings
 from app.core.errors import register_error_handlers
@@ -29,6 +31,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     logger.info("Starting %s %s", settings.app_name, settings.version)
     logger.info("Data directory: %s", settings.resolved_data_dir)
     apply_migrations()
+    recovered = recover_interrupted_runs()
+    if recovered:
+        logger.info("Recovered %d interrupted analysis runs", recovered)
     yield
     logger.info("Shutting down %s", settings.app_name)
 
@@ -63,6 +68,7 @@ def create_app() -> FastAPI:
 
     register_error_handlers(app)
     app.include_router(system_router)
+    app.include_router(repositories_router)
 
     return app
 
