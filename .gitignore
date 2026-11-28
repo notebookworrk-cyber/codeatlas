@@ -27,6 +27,9 @@ backend/.venv/
 # Application data (indexed metadata, never repository source)
 data/
 .codeatlas/
+*.db
+*.db-wal
+*.db-shm
 
 # Test / build output
 coverage/
