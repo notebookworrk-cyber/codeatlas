@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.analysis.analysis_service import analyze_repository
+from app.analysis.analysis_service import AnalysisCancelled, analyze_repository
 from app.analysis.job_manager import JOB_MANAGER, ScanJob
 from app.core.errors import AppError
 from app.database.engine import session_scope
@@ -121,7 +121,18 @@ def _run_scan(
             return
 
         stats = _persist_scan(repo_id, run_id, outcome)
-        analysis_stats = analyze_repository(repo_id)
+        # Analysis owns a write transaction; emitting events must not open a
+        # second writer on the same SQLite database.
+        def analysis_progress(update: dict[str, Any]) -> None:
+            job.emit("progress", {**update, "run_id": run_id, "repository_id": repo_id})
+
+        analysis_stats = analyze_repository(
+            repo_id,
+            run_id=run_id,
+            mode=mode,
+            cancel_event=job.cancel_event,
+            progress_cb=analysis_progress,
+        )
         stats.update(analysis_stats)
         stats["parsed"] = analysis_stats.get("parsed", 0)
         stats["failed"] = analysis_stats.get("failed", 0)
@@ -133,6 +144,11 @@ def _run_scan(
         _set_index_state(repo_id, "indexed", last_indexed_at=_now())
         job.status = "completed"
         job.emit("done", {"status": "completed", "stats": stats})
+    except AnalysisCancelled:
+        _update_run(run_id, status="cancelled", completed=True)
+        _set_index_state(repo_id, "partial")
+        job.status = "cancelled"
+        job.emit("cancelled", {"status": "cancelled"})
     except Exception as exc:  # noqa: BLE001
         message = f"{type(exc).__name__}: {exc}"
         _update_run(run_id, status="failed", error=message, completed=True)
@@ -223,7 +239,8 @@ def _upsert_file(
                 language=sf.language,
                 size=sf.size,
                 content_hash=sf.content_hash,
-                parse_status=sf.parse_status,
+                parse_status=_canonical_parse_status(sf.parse_status),
+                analysis_state=_initial_analysis_state(sf.parse_status),
                 is_binary=sf.is_binary,
                 is_source=sf.is_source,
                 last_seen_run_id=run_id,
@@ -231,17 +248,42 @@ def _upsert_file(
                 updated_at=now,
             )
         )
-    else:
-        current.filename = sf.filename
-        current.extension = sf.extension
-        current.language = sf.language
-        current.size = sf.size
-        current.content_hash = sf.content_hash
-        current.parse_status = sf.parse_status
-        current.is_binary = sf.is_binary
-        current.is_source = sf.is_source
-        current.last_seen_run_id = run_id
-        current.updated_at = now
+        return
+
+    changed = (
+        current.content_hash != sf.content_hash
+        or current.language != sf.language
+        or current.size != sf.size
+        or current.is_binary != sf.is_binary
+        or current.is_source != sf.is_source
+    )
+    current.filename = sf.filename
+    current.extension = sf.extension
+    current.language = sf.language
+    current.size = sf.size
+    current.content_hash = sf.content_hash
+    current.is_binary = sf.is_binary
+    current.is_source = sf.is_source
+    current.last_seen_run_id = run_id
+    current.updated_at = now
+    if changed:
+        # The last successful parse outcome remains visible until analysis
+        # replaces it; the analysis state is what marks the data as stale.
+        current.analysis_state = _initial_analysis_state(sf.parse_status)
+        if sf.parse_status in {"binary", "unsupported"}:
+            current.parse_status = _canonical_parse_status(sf.parse_status)
+
+
+def _canonical_parse_status(status: str) -> str:
+    return {"ok": "success", "error": "failed", "binary": "skipped"}.get(status, status)
+
+
+def _initial_analysis_state(status: str) -> str:
+    if status == "binary":
+        return "skipped"
+    if status == "unsupported":
+        return "unsupported"
+    return "stale"
 
 
 def _update_run(

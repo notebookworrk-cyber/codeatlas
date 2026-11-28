@@ -18,3 +18,5 @@ class ExternalDependency(Base):
     package_name: Mapped[str] = mapped_column(String, nullable=False)
     is_builtin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     relationship_type: Mapped[str] = mapped_column(String, nullable=False, default="imports")
+    declared: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    declared_in: Mapped[str | None] = mapped_column(String, nullable=True)

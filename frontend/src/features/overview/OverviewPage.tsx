@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { Loader2, RefreshCw, Square } from "lucide-react";
 
+import { AnalysisPanel } from "@/components/AnalysisPanel";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { ScanProgress } from "@/components/ScanProgress";
@@ -96,8 +97,14 @@ export function OverviewPage() {
           </section>
         ) : null}
 
+        {repoId ? (
+          <section className="max-w-5xl">
+            <AnalysisPanel repoId={repoId} />
+          </section>
+        ) : null}
+
         <p className="max-w-3xl text-[11px] text-muted">
-          CODEATLAS scans real repository files. No repository code is executed. No sample data is shown. Deeper analysis (symbols, dependencies, graph, impact, Git, health, docs) lands in subsequent milestones.
+          CODEATLAS reads real repository files. No repository code is executed, no packages are installed, and unresolved imports are reported rather than hidden.
         </p>
       </div>
     </div>

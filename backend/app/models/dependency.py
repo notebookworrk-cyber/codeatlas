@@ -22,4 +22,6 @@ class Dependency(Base):
     evidence_text: Mapped[str] = mapped_column(String, nullable=False, default="")
     adapter: Mapped[str] = mapped_column(String, nullable=False)
 
-    __table_args__ = (UniqueConstraint("import_id", name="uq_dependencies_import"),)
+    __table_args__ = (
+        UniqueConstraint("import_id", "target_file_id", name="uq_dependencies_import_target"),
+    )

@@ -28,6 +28,8 @@ def _to_out(f: FileModel) -> FileOut:
         size=f.size,
         content_hash=f.content_hash,
         parse_status=f.parse_status,
+        parser_version=f.parser_version,
+        analysis_state=f.analysis_state,
         is_binary=f.is_binary,
         is_source=f.is_source,
         created_at=f.created_at,

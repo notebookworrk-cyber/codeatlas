@@ -47,7 +47,7 @@ def build_health_report(session: Session, repository_id: str) -> HealthReport:
             .select_from(ImportModel)
             .where(
                 ImportModel.repository_id == repository_id,
-                ImportModel.resolution_status.in_(["unresolved", "ambiguous"]),
+                ImportModel.resolution_status.in_(["unresolved", "ambiguous", "dynamic_unresolved", "unsupported"]),
             )
         )
         or 0
@@ -110,7 +110,7 @@ def build_health_report(session: Session, repository_id: str) -> HealthReport:
 
     unresolved_rows = session.scalars(
         select(ImportModel)
-        .where(ImportModel.repository_id == repository_id, ImportModel.resolution_status.in_(["unresolved", "ambiguous"]))
+        .where(ImportModel.repository_id == repository_id, ImportModel.resolution_status.in_(["unresolved", "ambiguous", "dynamic_unresolved", "unsupported"]))
         .limit(MAX_FINDINGS)
     ).all()
     for row in unresolved_rows:

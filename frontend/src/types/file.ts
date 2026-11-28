@@ -8,6 +8,8 @@ export type FileOut = {
   size: number;
   content_hash: string | null;
   parse_status: string;
+  parser_version: string | null;
+  analysis_state: string;
   is_binary: boolean;
   is_source: boolean;
   created_at: string;

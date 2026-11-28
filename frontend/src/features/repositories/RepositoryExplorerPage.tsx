@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 
+import { FileInspector } from "@/components/FileInspector";
 import { FileTree } from "@/components/FileTree";
 import { PageHeader } from "@/components/PageHeader";
 import { SourceViewer } from "@/components/SourceViewer";
@@ -66,6 +67,7 @@ export function RepositoryExplorerPage() {
             <SourceViewer source={fileQuery.data} loading={fileQuery.isLoading} />
           )}
         </section>
+        <FileInspector repoId={repoId} file={selected} onClose={() => setSelected(null)} />
       </div>
     </div>
   );

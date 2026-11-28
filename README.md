@@ -62,11 +62,13 @@ Screenshots were captured from a real repository created during automated tests,
 
 | Language | Parsing | Notes |
 |---|---|---|
-| Python | Yes (`ast`) | Relative imports, packages, `__init__.py`, `src/` layouts, stdlib classification. |
-| JavaScript | Yes (Tree-sitter) | Relative imports, `require`, dynamic `import()`, bare packages, Node builtins. |
+| Python | Yes (`ast`) | Nested symbols, annotations, relative imports, packages, `src/` layouts, stdlib and manifest-backed external classification, literal dynamic imports. |
+| JavaScript | Yes (Tree-sitter) | Classes, methods, variables, `require`, dynamic `import()`, re-exports, per-name bindings, manifest-backed packages. |
 | JSX | Yes (Tree-sitter) | JS import syntax plus JSX nodes. |
-| TypeScript | Yes (Tree-sitter) | `tsconfig` `baseUrl` and `paths` aliases. |
+| TypeScript | Yes (Tree-sitter) | Interfaces, type aliases, enums, generics, type-only imports, `tsconfig` `baseUrl`/`paths`, workspace packages. |
 | TSX | Yes (Tree-sitter) | TS + JSX. |
+
+External dependencies are confirmed only when a declaration exists in `requirements*.txt`, `pyproject.toml`, `package.json` or another supported manifest. Undeclared bare imports remain `unresolved` and never become graph edges.
 
 Java, C, C++, Go, Rust, C#, JSON, Markdown and other files are classified but not parsed in V1. Detection never claims parsing support.
 
@@ -88,7 +90,10 @@ Repository Scanner
 - `imports` records every extracted import with raw specifier, line, column, evidence and resolution outcome.
 - `dependencies` records **only resolved local edges**. Unresolved and external imports cannot become graph edges.
 - Edge convention: **A → B means A depends on B**. Impact analysis traverses reverse edges.
-- Confidence labels: `confirmed`, `inferred`, `unresolved`.
+- Import outcomes: `resolved_local`, `external_declared`, `standard_library`, `unresolved`, `ambiguous`, `dynamic_unresolved`, `unsupported`.
+- Parse outcomes: `success`, `partial`, `failed`, `unsupported`, `skipped`; a separate `analysis_state` marks files as current or stale.
+- Confidence labels: `confirmed`, `inferred`, `unresolved`. Confidence and outcome are stored separately.
+- Incremental analysis reuses symbols and imports for unchanged files, but always re-resolves imports against the current file index and manifests.
 - Cyclomatic complexity = 1 + decision points; nesting and function length are measured, not graded. See [docs/analysis-methodology.md](docs/analysis-methodology.md).
 
 ## Architecture
@@ -152,8 +157,9 @@ Project layout: `backend/app`, `frontend/src`, `fixtures`, `docs`, `screenshots`
 ## Known limitations
 
 - Static analysis cannot guarantee runtime behavior. Dynamic imports with computed strings, reflection, dependency injection, runtime configuration and generated modules may be missed.
-- TS path aliases require a readable `tsconfig.json`/`jsconfig.json`; complex `extends` chains are shallowly handled.
-- Python namespace packages and non-`src` editable layouts may remain unresolved.
+- TS path aliases require a readable `tsconfig.json`/`jsconfig.json`; `extends` chains are bounded and shallowly merged, and package-name `extends` are skipped.
+- Python distribution names that differ from import names (for example `Pillow` → `PIL`) are reported as unresolved unless the import name itself is declared.
+- Workspace package `exports` resolution supports exact paths and single-`*` patterns, but not every conditional or nested pattern.
 - Malformed Python files are marked `error` and yield no relationships; Tree-sitter files with syntax errors are marked `partial`.
 - Git architecture comparison uses Git objects, not a checkout, and does not re-read a revision's `tsconfig` path aliases.
 - Code health thresholds are descriptive; there is no overall score.

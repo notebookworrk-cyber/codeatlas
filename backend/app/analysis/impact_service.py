@@ -138,7 +138,7 @@ def analyze_impact(
             select(ImportModel)
             .where(
                 ImportModel.repository_id == repository_id,
-                ImportModel.resolution_status.in_(["unresolved", "ambiguous"]),
+                ImportModel.resolution_status.in_(["unresolved", "ambiguous", "dynamic_unresolved", "unsupported"]),
             )
             .limit(MAX_UNRESOLVED)
         ).all()

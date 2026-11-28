@@ -52,7 +52,7 @@ export function InspectorPanel({
           <div className="mt-2 flex flex-wrap gap-1">
             <StatusBadge label={node.kind} tone="accent" />
             {node.language ? <StatusBadge label={node.language} tone="neutral" /> : null}
-            {node.parse_status ? <StatusBadge label={node.parse_status} tone={node.parse_status === "ok" ? "success" : "muted"} /> : null}
+            {node.parse_status ? <StatusBadge label={node.parse_status} tone={node.parse_status === "success" || node.parse_status === "partial" ? "success" : "muted"} /> : null}
           </div>
         </div>
         <button type="button" onClick={onClose} className="rounded p-1 text-muted hover:bg-hover hover:text-fg" aria-label="Close inspector">

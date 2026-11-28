@@ -2,53 +2,67 @@
 
 ## Supported languages in V1
 
-- Python — parsed with the standard library `ast` module (most accurate for Python imports, scopes and complexity).
+- Python — parsed with the standard library `ast` module.
 - JavaScript, JSX, TypeScript, TSX — parsed with Tree-sitter grammars.
 
-Detection of other languages (Java, C, C++, Go, Rust, C#, etc.) does **not** imply parsing support. They are classified as `unsupported`.
+Detection of other languages (Java, C, C++, Go, Rust, C#, etc.) does **not** imply parsing support. They are classified as `unsupported` and counted honestly.
 
 ## Pipeline
 
 ```
-scan -> hash -> parse -> symbols/imports -> resolve -> persist -> graph
+scan -> hash -> plan -> parse -> symbols/imports -> resolve -> persist -> graph/cycles
 ```
+
+`plan.py` selects only files whose content hash, language or parser version changed. Import resolution is always rebuilt for the whole repository because adding, deleting or renaming a file can change another file's outcome.
 
 ## Symbols
 
-Extracted where the syntax provides them: module, class, function, async function, method, arrow function, interface, type alias, enum. Each symbol stores name, qualified name, type, start/end line, parent and export/visibility information.
+Extracted where the syntax provides them: module, class, abstract class, function, async function, method, constructor, getter/setter, arrow function, variable, interface, type alias, enum and namespace. Each symbol stores name, file-local qualified name, type, start/end line, parent symbol, export kind, visibility and language-specific metadata (bases, annotations, type parameters, members).
 
-V1 does **not** extract a runtime call graph.
+Nested declarations keep their lexical parent; they are never flattened.
 
 ## Imports and evidence
 
-Every import is stored in `imports` with the raw specifier, imported names, alias, import kind, source line/column, the original source line as evidence, the adapter name, and the resolution outcome.
+Every import is stored in `imports` with the raw specifier, imported names, per-name bindings (including aliases and type-only flags), line, column, the original source line as evidence, adapter, parser version and resolution outcome.
+
+Python dynamic imports are recognised only when the specifier is a statically visible string literal; computed specifiers are recorded as `<dynamic>` and never resolved.
 
 ## Resolution
 
-- Python: relative imports, package directories and `__init__.py`, module files, top-level and `src/` source roots. Ambiguous matches remain unresolved with candidates listed.
-- JS/TS: relative paths, extension candidates (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.d.ts`, `.json`), `index` files, `tsconfig`/`jsconfig` `baseUrl` and `paths`, Node builtins, scoped package roots.
+- Python: repository root, `src/` and configured source roots; relative imports with escape detection; package `__init__.py` and submodule imports; standard library names; manifest-declared external packages.
+- JS/TS: relative paths with escape detection, extension candidates, directory `index` files, nearest `tsconfig`/`jsconfig` `baseUrl` and `paths`, workspace package entry points with `exports`/`main`/`module`/`types`, Node builtins, manifest-declared packages.
 
-## Confidence and labels
+A bare import is external only when a manifest declares it. Otherwise it remains unresolved. Absolute filesystem specifiers (for example `/etc/passwd`) are never resolved.
 
-| Status | Meaning |
+## Statuses and confidence
+
+| Parse status | Meaning |
 |---|---|
-| `resolved_local` | Confirmed by syntax and resolved to a file in the repository. |
-| `external` | Bare package specifier not found locally (package root recorded). |
-| `builtin` | Python stdlib or Node builtin. |
-| `unresolved` | No local target found; not an edge. |
+| `success` | Fully parsed. |
+| `partial` | Tree-sitter found incomplete syntax; evidence may be partial. |
+| `failed` | Syntax or parser failure; no relationships are invented. |
+| `unsupported` | Recognised source language without a parser. |
+| `skipped` | Binary, oversized or unreadable file. |
+
+| Import outcome | Meaning |
+|---|---|
+| `resolved_local` | Confirmed by syntax and resolved to an indexed file. |
+| `external_declared` | Bare import backed by a project manifest. |
+| `standard_library` | Python stdlib or Node built-in. |
+| `unresolved` | No local target and no manifest evidence; not an edge. |
 | `ambiguous` | Multiple candidates; not an edge. |
-| `dynamic_unresolved` | Dynamic specifier not statically known. |
+| `dynamic_unresolved` | Specifier is not statically known. |
+| `unsupported` | Resolution not attempted. |
 
-Confidence: `confirmed`, `inferred`, `unresolved`.
+Confidence (`confirmed`, `inferred`, `unresolved`) is independent of outcome. Only `resolved_local` imports create rows in `dependencies`. Edge direction: **A → B means A depends on B**. Impact analysis traverses reverse edges.
 
-Only `resolved_local` imports create rows in `dependencies`. Unresolved and external imports cannot become graph edges. Edge direction: **A → B means A depends on B**. Impact analysis traverses reverse edges.
+Cycles are strongly connected components of the static graph, persisted per run with internal edges. They describe structural loops, not runtime failures.
 
 ## Known limitations
 
-- No runtime analysis: dynamic imports with computed strings, reflection, dependency injection, runtime configuration and generated modules may be missed.
-- TS path aliases require a readable `tsconfig.json`/`jsconfig.json` with simple `baseUrl`/`paths`; complex `extends` chains or non-standard aliases may not resolve.
-- Python namespace packages and editable-install layouts outside `src/` may remain unresolved.
-- `__all__` is honored for Python export marking; re-export semantics beyond syntax are not modeled.
-- Tree-sitter files with syntax errors are marked `partial`; extraction is best-effort.
-- Malformed Python files are marked `error` and yield no imports (no relationships are invented).
-- Binary files are never parsed.
+- No runtime analysis: reflection, dependency injection, generated modules and computed import strings may be missed.
+- `tsconfig` `extends` is bounded, contained to the repository and shallowly merged; package-name `extends` are skipped.
+- Python distribution names that differ from import names can produce unresolved imports.
+- Tree-sitter `exports` handling covers exact entries and single-`*` patterns, not all conditional shapes.
+- Malformed Python files are marked `failed` and yield no imports.
+- Binary files are never parsed. Oversized files are skipped, never truncated.

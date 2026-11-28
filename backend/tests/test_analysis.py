@@ -113,7 +113,7 @@ def test_unresolved_and_builtin_classification(client, tmp_path: Path) -> None: 
     imports = _imports(client, repo_id)
     statuses = {i["raw_specifier"]: i["resolution_status"] for i in imports}
     assert statuses["./missing"] == "unresolved"
-    assert statuses["some-pkg"] == "external"
+    assert statuses["some-pkg"] == "unresolved"  # undeclared bare import stays unresolved
     ext = client.get(f"/api/repositories/{repo_id}/external-dependencies").json()
     assert any(e["package_name"] == "fs" and e["is_builtin"] for e in ext)
     assert _edges(client, repo_id) == set()  # unresolved/external never become graph edges
@@ -123,8 +123,8 @@ def test_malformed_python_reported_not_invented(client, tmp_path: Path) -> None:
     repo_id, _ = _scan(client, tmp_path, "13-malformed")
     files = client.get(f"/api/repositories/{repo_id}/files").json()["items"]
     statuses = {f["relative_path"]: f["parse_status"] for f in files}
-    assert statuses["bad.py"] == "error"
-    assert statuses["ok.py"] == "ok"
+    assert statuses["bad.py"] == "failed"
+    assert statuses["ok.py"] == "success"
     imports = _imports(client, repo_id)
     assert all(i["source_path"] != "bad.py" for i in imports)
 

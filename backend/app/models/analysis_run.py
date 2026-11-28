@@ -22,4 +22,6 @@ class AnalysisRun(Base):
     completed_at: Mapped[str | None] = mapped_column(String, nullable=True)
     progress_json: Mapped[str] = mapped_column(String, nullable=False, default="{}")
     stats_json: Mapped[str] = mapped_column(String, nullable=False, default="{}")
+    report_json: Mapped[str] = mapped_column(String, nullable=False, default="{}")
+    stage: Mapped[str | None] = mapped_column(String, nullable=True)
     error: Mapped[str | None] = mapped_column(String, nullable=True)

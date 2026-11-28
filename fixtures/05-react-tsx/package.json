@@ -1,0 +1,8 @@
+{
+  "name": "react-tsx-fixture",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "react": "^19.0.0"
+  }
+}

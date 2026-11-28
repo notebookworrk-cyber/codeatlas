@@ -52,6 +52,20 @@ SOURCE_EXTENSIONS: frozenset[str] = frozenset(
     {".py", ".pyi", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx"}
 )
 
+# Languages that are source code but not parsed in V1. Used for honest
+# "unsupported" reporting instead of hiding them as non-source files.
+CODE_LANGUAGES: frozenset[str] = frozenset(
+    {
+        "python", "javascript", "jsx", "typescript", "tsx", "java", "c", "cpp",
+        "go", "rust", "csharp", "ruby", "php", "shell", "powershell", "sql",
+    }
+)
+
+
+def is_code_language(language: str | None) -> bool:
+    return language in CODE_LANGUAGES
+
+
 # Sample size for binary detection.
 _BINARY_SAMPLE = 8192
 

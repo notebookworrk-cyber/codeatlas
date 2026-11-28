@@ -67,7 +67,7 @@ def _snapshot(
         if not lang:
             continue
         result = parse_source(language=lang.language, path=path, text=text)
-        if result.parse_status not in ("ok", "partial"):
+        if result.parse_status not in ("success", "partial", "ok"):
             continue
         for imp in result.imports:
             if lang.language == "python":

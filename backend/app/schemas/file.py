@@ -15,6 +15,8 @@ class FileOut(BaseModel):
     size: int
     content_hash: str | None
     parse_status: str
+    parser_version: str | None = None
+    analysis_state: str = "pending"
     is_binary: bool
     is_source: bool
     created_at: str

@@ -5,7 +5,7 @@ import { useParams } from "react-router-dom";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
 import { apiGet } from "@/services/api";
-import type { DependencyOut, ImportOut, SymbolOut } from "@/types/analysis";
+import type { CycleGroup, DependencyOut, ImportOut, SymbolOut } from "@/types/analysis";
 import type { FileOut } from "@/types/file";
 
 type Tab = "outgoing" | "incoming" | "external" | "unresolved" | "cycles";
@@ -44,16 +44,16 @@ export function DependenciesPage() {
   });
   const cycles = useQuery({
     queryKey: ["cycles", repoId],
-    queryFn: () => apiGet<{ members: string[]; size: number }[]>(`/api/repositories/${repoId}/cycles`),
+    queryFn: () => apiGet<CycleGroup[]>(`/api/repositories/${repoId}/cycles`),
     enabled: Boolean(repoId) && tab === "cycles",
   });
 
   const external = useMemo(
-    () => (imports.data ?? []).filter((i) => i.resolution_status === "external" || i.resolution_status === "builtin"),
+    () => (imports.data ?? []).filter((i) => ["external", "external_declared", "builtin", "standard_library"].includes(i.resolution_status)),
     [imports.data],
   );
   const unresolved = useMemo(
-    () => (imports.data ?? []).filter((i) => i.resolution_status === "unresolved" || i.resolution_status === "ambiguous"),
+    () => (imports.data ?? []).filter((i) => ["unresolved", "ambiguous", "dynamic_unresolved", "unsupported"].includes(i.resolution_status)),
     [imports.data],
   );
 
@@ -113,14 +113,23 @@ export function DependenciesPage() {
               ) : null}
               {tab === "cycles" ? (
                 <div className="space-y-2">
-                  {(cycles.data ?? []).length === 0 ? <p className="text-[12px] text-muted">No circular dependency groups detected.</p> : null}
+                  {cycles.isLoading ? <p className="text-[12px] text-muted">Loading…</p> : null}
+                  {cycles.isError ? <p className="text-[12px] text-error">Could not load cycle data.</p> : null}
+                  {(cycles.data ?? []).length === 0 && !cycles.isLoading ? <p className="text-[12px] text-muted">No circular dependency groups detected.</p> : null}
                   {cycles.data?.map((c, i) => (
                     <div key={i} className="rounded-[8px] border border-border bg-surface p-3">
-                      <StatusBadge label={`${c.size} modules`} tone="warning" />
+                      <div className="flex items-center gap-2">
+                        <StatusBadge label={`${c.size} modules`} tone="warning" />
+                        <StatusBadge label={`${c.edge_count} internal edges`} tone="neutral" />
+                        <span className="text-[10px] text-muted">{c.explanation}</span>
+                      </div>
                       <div className="mt-2 flex flex-wrap gap-1.5">{c.members.map((m) => <StatusBadge key={m} label={m} tone="neutral" />)}</div>
                     </div>
                   ))}
                 </div>
+              ) : null}
+              {(tab === "outgoing" || tab === "incoming") && (tab === "outgoing" ? outgoing.isError : incoming.isError) ? (
+                <p className="text-[12px] text-error">Could not load dependency edges.</p>
               ) : null}
             </>
           )}
@@ -138,14 +147,17 @@ function EdgeTable({ edges, direction }: { edges: DependencyOut[]; direction: st
       </div>
       {edges.length === 0 ? <div className="p-3 text-[12px] text-muted">No edges.</div> : null}
       {edges.map((e) => (
-        <div key={e.id} className="flex items-center justify-between gap-3 border-b border-border px-3 py-2 last:border-0">
-          <span className="truncate font-mono text-[12px] text-fg-subtle">
-            {direction === "outgoing" ? e.target_path : e.source_path}
-          </span>
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="font-mono text-[10px] text-muted">L{e.line}</span>
-            <StatusBadge label={e.confidence} tone={e.confidence === "confirmed" ? "success" : "warning"} />
+        <div key={e.id} className="border-b border-border px-3 py-2 last:border-0">
+          <div className="flex items-center justify-between gap-3">
+            <span className="truncate font-mono text-[12px] text-fg-subtle">
+              {direction === "outgoing" ? e.target_path : e.source_path}
+            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="font-mono text-[10px] text-muted">L{e.line}</span>
+              <StatusBadge label={e.confidence} tone={e.confidence === "confirmed" ? "success" : "warning"} />
+            </div>
           </div>
+          <div className="mt-0.5 truncate font-mono text-[10px] text-muted">{e.evidence_text}</div>
         </div>
       ))}
     </div>
@@ -161,7 +173,7 @@ function ImportTable({ rows, title }: { rows: ImportOut[]; title: string }) {
         <div key={i.id} className="border-b border-border px-3 py-2 last:border-0">
           <div className="flex items-center justify-between gap-3">
             <span className="truncate font-mono text-[12px] text-fg-subtle">{i.raw_specifier}</span>
-            <StatusBadge label={i.resolution_status} tone={i.resolution_status === "external" || i.resolution_status === "builtin" ? "neutral" : "warning"} />
+            <StatusBadge label={i.resolution_status} tone={["external", "external_declared", "builtin", "standard_library"].includes(i.resolution_status) ? "neutral" : "warning"} />
           </div>
           <div className="mt-0.5 truncate font-mono text-[10px] text-muted">L{i.line}: {i.evidence_text}</div>
         </div>
