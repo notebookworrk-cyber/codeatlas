@@ -13,6 +13,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.analysis.analysis_service import analyze_repository
 from app.analysis.job_manager import JOB_MANAGER, ScanJob
 from app.core.errors import AppError
 from app.database.engine import session_scope
@@ -120,6 +121,11 @@ def _run_scan(
             return
 
         stats = _persist_scan(repo_id, run_id, outcome)
+        analysis_stats = analyze_repository(repo_id)
+        stats.update(analysis_stats)
+        stats["parsed"] = analysis_stats.get("parsed", 0)
+        stats["failed"] = analysis_stats.get("failed", 0)
+        stats["unresolved"] = analysis_stats.get("unresolved", 0)
         stats["duration_ms"] = int((time.monotonic() - started) * 1000)
         stats["mode"] = mode
 

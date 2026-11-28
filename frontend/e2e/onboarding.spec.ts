@@ -15,7 +15,7 @@ test("first launch renders a real onboarding screen and app shell", async ({ pag
   await expect(page.getByRole("button", { name: "Choose folder…" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open & index" })).toBeDisabled();
   await expect(page.getByText("No repository open").first()).toBeVisible();
-  await expect(page.getByText("No recent projects")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Open Recent Project" })).toBeVisible();
 
   // Theme toggle is real and persists.
   const before = await page.evaluate(() => document.documentElement.dataset.theme);
