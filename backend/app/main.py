@@ -12,6 +12,7 @@ from app.analysis.scan_service import recover_interrupted_runs
 from app.api.analysis import router as analysis_router
 from app.api.architecture import router as architecture_router
 from app.api.git import router as git_router
+from app.api.health import router as code_health_router
 from app.api.impact import router as impact_router
 from app.api.repositories import router as repositories_router
 from app.api.system import router as system_router
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
     app.include_router(architecture_router)
     app.include_router(impact_router)
     app.include_router(git_router)
+    app.include_router(code_health_router)
 
     return app
 

@@ -40,7 +40,7 @@ export function AppSidebar() {
       title: "Intelligence",
       items: [
         { label: "Impact Analysis", to: current ? `${repoPrefix}/impact` : undefined, icon: Sparkles, enabled: Boolean(current) },
-        { label: "Code Health", icon: Hexagon, enabled: false },
+        { label: "Code Health", to: current ? `${repoPrefix}/health` : undefined, icon: Hexagon, enabled: Boolean(current) },
         { label: "Git Intelligence", to: current ? `${repoPrefix}/git` : undefined, icon: GitBranch, enabled: Boolean(current) },
       ],
     },

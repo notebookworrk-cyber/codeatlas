@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
-import { useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
 
 import { FileTree } from "@/components/FileTree";
 import { PageHeader } from "@/components/PageHeader";
@@ -11,8 +11,22 @@ import type { TreeNode } from "@/types/file";
 
 export function RepositoryExplorerPage() {
   const { repoId = "" } = useParams();
+  const [searchParams] = useSearchParams();
+  const targetPath = searchParams.get("file");
   const [selected, setSelected] = useState<FileOut | null>(null);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!targetPath || !repoId) return;
+    let cancelled = false;
+    void resolveFile(repoId, targetPath).then((file) => {
+      if (!cancelled && file) {
+        setSelected(file);
+        setSelectedPath(file.relative_path);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [targetPath, repoId]);
 
   const treeQuery = useQuery({
     queryKey: ["tree", repoId],

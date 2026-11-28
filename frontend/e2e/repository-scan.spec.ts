@@ -48,4 +48,11 @@ test("open a local repository, index it, browse files, view source", async ({ pa
   await expect(page.getByText(/^Direct dependents/)).toBeVisible();
   await expect(page.getByText("main.py").first()).toBeVisible();
   await expect(page.getByText("Static analysis limitations")).toBeVisible();
+
+  // code health
+  await page.getByRole("link", { name: "Code Health" }).click();
+  await page.waitForURL(/\/repo\/[^/]+\/health/);
+  await expect(page.getByText("Language distribution")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Methodology" })).toBeVisible();
+  await expect(page.getByText("Lines of code")).toBeVisible();
 });

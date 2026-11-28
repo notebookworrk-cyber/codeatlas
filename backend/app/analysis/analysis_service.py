@@ -10,10 +10,12 @@ from pathlib import Path
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.analysis.complexity import FunctionMetricData, function_metrics
 from app.database.engine import session_scope
 from app.models.dependency import Dependency
 from app.models.external_dependency import ExternalDependency
 from app.models.file import FileModel
+from app.models.health import FileMetric, FunctionMetric
 from app.models.import_ import ImportModel
 from app.models.repository import Repository
 from app.models.symbol import Symbol
@@ -51,6 +53,8 @@ class ParsedFile:
     relative_path: str
     language: str
     result: ParseResult
+    functions: list[FunctionMetricData] | None = None
+    loc: int = 0
 
 
 def analyze_repository(repository_id: str) -> dict[str, int]:
@@ -101,7 +105,18 @@ def analyze_repository(repository_id: str) -> dict[str, int]:
             elif result.parse_status in ("ok", "partial"):
                 parsed_count += 1
             _set_parse_status(session, f, result.parse_status, "; ".join(result.parse_errors)[:2000])
-            parsed_files.append(ParsedFile(file_id=f.id, relative_path=rel, language=f.language or "unknown", result=result))
+            functions = function_metrics(f.language or "", rel, text)
+            loc = text.count("\n") + (1 if text and not text.endswith("\n") else 0)
+            parsed_files.append(
+                ParsedFile(
+                    file_id=f.id,
+                    relative_path=rel,
+                    language=f.language or "unknown",
+                    result=result,
+                    functions=functions,
+                    loc=loc,
+                )
+            )
 
         _clear_analysis(session, repository_id, [f.id for f in files])
 
@@ -113,6 +128,8 @@ def analyze_repository(repository_id: str) -> dict[str, int]:
         unresolved = 0
         external = 0
         edges = 0
+        import_counts: dict[str, int] = {}
+        dep_counts: dict[str, int] = {}
         for pf in parsed_files:
             for imp in pf.result.imports:
                 imp_id = str(uuid.uuid4())
@@ -148,6 +165,7 @@ def analyze_repository(repository_id: str) -> dict[str, int]:
                         confidence=resolution.confidence,
                     )
                 )
+                import_counts[pf.file_id] = import_counts.get(pf.file_id, 0) + 1
                 # Ensure the import row exists before FK-referencing rows.
                 session.flush()
 
@@ -168,6 +186,8 @@ def analyze_repository(repository_id: str) -> dict[str, int]:
                                 adapter=imp.adapter,
                             )
                         )
+                        dep_counts[pf.file_id] = dep_counts.get(pf.file_id, 0) + 1
+                        dep_counts[target_id] = dep_counts.get(target_id, 0) + 1
                 elif status in (EXTERNAL, BUILTIN):
                     session.add(
                         ExternalDependency(
@@ -181,9 +201,49 @@ def analyze_repository(repository_id: str) -> dict[str, int]:
                         )
                     )
 
+        # code health metrics
+        complex_count = 0
+        for pf in parsed_files:
+            functions = pf.functions or []
+            if functions:
+                session.add(
+                    FileMetric(
+                        id=str(uuid.uuid4()),
+                        repository_id=repository_id,
+                        file_id=pf.file_id,
+                        loc=pf.loc,
+                        function_count=sum(1 for m in functions if m.kind in ("function", "async_function", "method", "arrow_function", "function_expression", "generator_function_declaration")),
+                        class_count=sum(1 for s in pf.result.symbols if s.symbol_type == "class"),
+                        import_count=import_counts.get(pf.file_id, 0),
+                        dependency_count=dep_counts.get(pf.file_id, 0),
+                        max_cyclomatic=max((m.cyclomatic for m in functions), default=0),
+                        max_nesting=max((m.nesting for m in functions), default=0),
+                    )
+                )
+            for m in functions:
+                if m.cyclomatic > 10 or m.length > 100:
+                    complex_count += 1
+                session.add(
+                    FunctionMetric(
+                        id=str(uuid.uuid4()),
+                        repository_id=repository_id,
+                        file_id=pf.file_id,
+                        symbol_id=None,
+                        name=m.name,
+                        qualified_name=m.qualified_name,
+                        start_line=m.start_line,
+                        end_line=m.end_line,
+                        length=m.length,
+                        cyclomatic=m.cyclomatic,
+                        nesting=m.nesting,
+                        kind=m.kind,
+                    )
+                )
+
         session.commit()
 
     return {
+        "complex_functions": complex_count,
         "parsed": parsed_count,
         "failed": parse_failed,
         "unsupported": unsupported_count,
@@ -227,6 +287,8 @@ def _clear_analysis(session: Session, repository_id: str, file_ids: list[str]) -
     session.execute(delete(Dependency).where(Dependency.repository_id == repository_id))
     session.execute(delete(ExternalDependency).where(ExternalDependency.repository_id == repository_id))
     session.execute(delete(ImportModel).where(ImportModel.repository_id == repository_id))
+    session.execute(delete(FunctionMetric).where(FunctionMetric.repository_id == repository_id))
+    session.execute(delete(FileMetric).where(FileMetric.repository_id == repository_id))
     if file_ids:
         session.execute(delete(Symbol).where(Symbol.file_id.in_(file_ids)))
     session.flush()
