@@ -130,6 +130,9 @@ def analyze_repository(repository_id: str) -> dict[str, int]:
         edges = 0
         import_counts: dict[str, int] = {}
         dep_counts: dict[str, int] = {}
+        records: list[tuple[ParsedFile, ImportInfo, str, Resolution, str]] = []
+
+        # First pass: extract evidence and add all imports (one flush overall).
         for pf in parsed_files:
             for imp in pf.result.imports:
                 imp_id = str(uuid.uuid4())
@@ -166,40 +169,43 @@ def analyze_repository(repository_id: str) -> dict[str, int]:
                     )
                 )
                 import_counts[pf.file_id] = import_counts.get(pf.file_id, 0) + 1
-                # Ensure the import row exists before FK-referencing rows.
-                session.flush()
+                records.append((pf, imp, imp_id, resolution, status))
 
-                if status == RESOLVED_LOCAL and resolution.target_path:
-                    target_id = file_id_by_path.get(resolution.target_path)
-                    if target_id:
-                        session.add(
-                            Dependency(
-                                id=str(uuid.uuid4()),
-                                repository_id=repository_id,
-                                source_file_id=pf.file_id,
-                                target_file_id=target_id,
-                                import_id=imp_id,
-                                relationship_type=resolution.relationship_type,
-                                confidence=resolution.confidence,
-                                line=imp.line,
-                                evidence_text=imp.evidence_text,
-                                adapter=imp.adapter,
-                            )
-                        )
-                        dep_counts[pf.file_id] = dep_counts.get(pf.file_id, 0) + 1
-                        dep_counts[target_id] = dep_counts.get(target_id, 0) + 1
-                elif status in (EXTERNAL, BUILTIN):
+        session.flush()
+
+        # Second pass: FK-referencing rows now that imports exist.
+        for pf, imp, imp_id, resolution, status in records:
+            if status == RESOLVED_LOCAL and resolution.target_path:
+                target_id = file_id_by_path.get(resolution.target_path)
+                if target_id:
                     session.add(
-                        ExternalDependency(
+                        Dependency(
                             id=str(uuid.uuid4()),
                             repository_id=repository_id,
                             source_file_id=pf.file_id,
+                            target_file_id=target_id,
                             import_id=imp_id,
-                            package_name=resolution.package_name or imp.raw_specifier,
-                            is_builtin=(status == BUILTIN),
                             relationship_type=resolution.relationship_type,
+                            confidence=resolution.confidence,
+                            line=imp.line,
+                            evidence_text=imp.evidence_text,
+                            adapter=imp.adapter,
                         )
                     )
+                    dep_counts[pf.file_id] = dep_counts.get(pf.file_id, 0) + 1
+                    dep_counts[target_id] = dep_counts.get(target_id, 0) + 1
+            elif status in (EXTERNAL, BUILTIN):
+                session.add(
+                    ExternalDependency(
+                        id=str(uuid.uuid4()),
+                        repository_id=repository_id,
+                        source_file_id=pf.file_id,
+                        import_id=imp_id,
+                        package_name=resolution.package_name or imp.raw_specifier,
+                        is_builtin=(status == BUILTIN),
+                        relationship_type=resolution.relationship_type,
+                    )
+                )
 
         # code health metrics
         complex_count = 0
@@ -280,7 +286,6 @@ def _read_text(root: Path, relative_path: str, max_size: int) -> str | None:
 
 def _set_parse_status(session: Session, f: FileModel, status: str, _error: str | None) -> None:
     f.parse_status = status
-    session.flush()
 
 
 def _clear_analysis(session: Session, repository_id: str, file_ids: list[str]) -> None:
@@ -316,15 +321,11 @@ def _persist_symbols(session: Session, pf: ParsedFile) -> None:
         pending.append(sym)
         sym_id_by_qual[s.qualified_name] = sid
 
-    for sym in pending:
-        session.add(sym)
-    session.flush()
-
-    # second pass for parent linkage
+    # Parent linkage uses generated IDs, so no intermediate flush is needed.
     for s, sym in zip(pf.result.symbols, pending, strict=False):
         if s.parent_qualified_name and s.parent_qualified_name in sym_id_by_qual:
             sym.parent_symbol_id = sym_id_by_qual[s.parent_qualified_name]
-    session.flush()
+    session.add_all(pending)
 
 
 def _resolve(

@@ -1,15 +1,20 @@
 import { Moon, Search, Sun } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 import type { Theme } from "@/app/useTheme";
+import { useRepositoryStore } from "@/stores/repositoryStore";
 
 export function TopBar({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
+  const navigate = useNavigate();
+  const current = useRepositoryStore((s) => s.currentRepository);
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-bg px-4">
       <button
         type="button"
-        className="flex h-8 items-center gap-2 rounded-[7px] border border-border bg-surface px-2.5 text-[12px] text-fg-subtle transition-colors hover:border-border-strong hover:bg-hover"
-        disabled
-        title="Search — available in a later milestone"
+        onClick={() => { if (current) navigate(`/repo/${current.id}/search`); }}
+        className="flex h-8 items-center gap-2 rounded-[7px] border border-border bg-surface px-2.5 text-[12px] text-fg-subtle transition-colors hover:border-border-strong hover:bg-hover disabled:opacity-50"
+        disabled={!current}
+        title={current ? "Search repository (Ctrl+K)" : "Open a repository to search"}
         aria-label="Search repository"
       >
         <Search size={14} aria-hidden="true" />

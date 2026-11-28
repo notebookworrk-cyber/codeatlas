@@ -216,7 +216,7 @@ def scan_repository(
                 emit("truncated", current=rel)
                 return outcome
 
-            if len(outcome.files) % 50 == 0:
+            if len(outcome.files) % 500 == 0:
                 emit("discover", current=rel)
 
     emit("discover_done")

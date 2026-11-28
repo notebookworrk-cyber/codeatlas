@@ -27,6 +27,7 @@ from app.schemas.repository import (
     RepositorySummary,
 )
 from app.schemas.scan import ScanRunAccepted, ScanStartRequest, ScanStatus
+from app.schemas.search import UpdateSettingsRequest
 from app.services.file_service import build_tree, get_file, list_files, read_source
 from app.services.repository_service import (
     create_repository,
@@ -36,6 +37,7 @@ from app.services.repository_service import (
     list_repositories,
     repository_settings,
     supported_languages,
+    update_repository_settings,
 )
 
 router = APIRouter(prefix="/api/repositories", tags=["repositories"])
@@ -112,6 +114,18 @@ def supported_languages_endpoint() -> list[str]:
 @router.get("/{repository_id}", response_model=Repository)
 def get_endpoint(repository_id: str) -> Repository:
     return _repository(get_repository(repository_id))
+
+
+@router.put("/{repository_id}/settings", response_model=Repository)
+def update_settings_endpoint(repository_id: str, payload: UpdateSettingsRequest) -> Repository:
+    return _repository(
+        update_repository_settings(
+            repository_id,
+            exclusions=payload.exclusions,
+            use_gitignore=payload.use_gitignore,
+            max_file_size_bytes=payload.max_file_size_bytes,
+        )
+    )
 
 
 @router.delete("/{repository_id}", status_code=204, response_class=Response)

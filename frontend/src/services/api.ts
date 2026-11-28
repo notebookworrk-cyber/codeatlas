@@ -63,6 +63,10 @@ export function apiPost<T>(path: string, body?: unknown): Promise<T> {
   return api<T>(path, { method: "POST", body: body === undefined ? null : JSON.stringify(body) });
 }
 
+export function apiPut<T>(path: string, body?: unknown): Promise<T> {
+  return api<T>(path, { method: "PUT", body: body === undefined ? null : JSON.stringify(body) });
+}
+
 export function apiDelete<T>(path: string): Promise<T> {
   return api<T>(path, { method: "DELETE" });
 }

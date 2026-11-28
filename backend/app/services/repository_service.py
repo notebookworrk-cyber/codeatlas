@@ -180,5 +180,29 @@ def repository_settings(repo: Repository) -> RepositorySettings:
     return _to_settings(repo)
 
 
+def update_repository_settings(
+    repository_id: str,
+    *,
+    exclusions: list[str] | None = None,
+    use_gitignore: bool | None = None,
+    max_file_size_bytes: int | None = None,
+) -> Repository:
+    with session_scope() as session:
+        repo = session.get(Repository, repository_id)
+        if repo is None:
+            raise AppError("repository_not_found", "Repository not found.", status_code=404)
+        current = _to_settings(repo)
+        if exclusions is not None:
+            current.exclusions = list(exclusions)
+        if use_gitignore is not None:
+            current.use_gitignore = use_gitignore
+        if max_file_size_bytes is not None:
+            current.max_file_size_bytes = max_file_size_bytes
+        repo.settings_json = json.dumps(current.model_dump())
+        session.commit()
+        session.refresh(repo)
+        return repo
+
+
 def supported_languages() -> list[str]:
     return sorted(SUPPORTED_LANGUAGES)

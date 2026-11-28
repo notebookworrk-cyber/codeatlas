@@ -16,6 +16,7 @@ from app.api.git import router as git_router
 from app.api.health import router as code_health_router
 from app.api.impact import router as impact_router
 from app.api.repositories import router as repositories_router
+from app.api.search import router as search_router
 from app.api.system import router as system_router
 from app.config import APP_NAME, APP_VERSION, get_settings
 from app.core.errors import register_error_handlers
@@ -81,6 +82,7 @@ def create_app() -> FastAPI:
     app.include_router(git_router)
     app.include_router(code_health_router)
     app.include_router(documentation_router)
+    app.include_router(search_router)
 
     return app
 

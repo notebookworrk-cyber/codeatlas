@@ -47,7 +47,7 @@ export function AppSidebar() {
     {
       title: "Tools",
       items: [
-        { label: "Search", icon: Search, enabled: false },
+        { label: "Search", to: current ? `${repoPrefix}/search` : undefined, icon: Search, enabled: Boolean(current) },
         { label: "Documentation", to: current ? `${repoPrefix}/documentation` : undefined, icon: Info, enabled: Boolean(current) },
         { label: "Settings", to: "/settings", icon: SettingsIcon, enabled: true },
       ],

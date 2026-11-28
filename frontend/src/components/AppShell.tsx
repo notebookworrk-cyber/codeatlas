@@ -1,4 +1,5 @@
-import { Outlet } from "react-router-dom";
+import { useEffect } from "react";
+import { Outlet, useNavigate } from "react-router-dom";
 
 import { useTheme } from "@/app/useTheme";
 import { AppSidebar } from "@/components/AppSidebar";
@@ -8,6 +9,18 @@ import { useRepositoryStore } from "@/stores/repositoryStore";
 export function AppShell() {
   const { theme, toggleTheme } = useTheme();
   const currentRepository = useRepositoryStore((s) => s.currentRepository);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (currentRepository) navigate(`/repo/${currentRepository.id}/search`);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [currentRepository, navigate]);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-bg text-fg">
