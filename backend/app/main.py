@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.analysis.scan_service import recover_interrupted_runs
 from app.api.analysis import router as analysis_router
 from app.api.architecture import router as architecture_router
+from app.api.documentation import router as documentation_router
 from app.api.git import router as git_router
 from app.api.health import router as code_health_router
 from app.api.impact import router as impact_router
@@ -79,6 +80,7 @@ def create_app() -> FastAPI:
     app.include_router(impact_router)
     app.include_router(git_router)
     app.include_router(code_health_router)
+    app.include_router(documentation_router)
 
     return app
 

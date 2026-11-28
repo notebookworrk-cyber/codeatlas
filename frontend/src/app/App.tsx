@@ -5,6 +5,7 @@ import { ArchitecturePage } from "@/features/architecture/ArchitecturePage";
 import { DependenciesPage } from "@/features/dependencies/DependenciesPage";
 import { GitPage } from "@/features/git/GitPage";
 import { CodeHealthPage } from "@/features/health/CodeHealthPage";
+import { DocumentationPage } from "@/features/documentation/DocumentationPage";
 import { ImpactPage } from "@/features/impact/ImpactPage";
 import { OnboardingPage } from "@/features/repositories/OnboardingPage";
 import { RepositoryExplorerPage } from "@/features/repositories/RepositoryExplorerPage";
@@ -23,6 +24,7 @@ export function App() {
         <Route path="repo/:repoId/impact" element={<ImpactPage />} />
         <Route path="repo/:repoId/git" element={<GitPage />} />
         <Route path="repo/:repoId/health" element={<CodeHealthPage />} />
+        <Route path="repo/:repoId/documentation" element={<DocumentationPage />} />
         <Route path="overview" element={<OverviewPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

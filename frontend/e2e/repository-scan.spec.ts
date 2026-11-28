@@ -55,4 +55,13 @@ test("open a local repository, index it, browse files, view source", async ({ pa
   await expect(page.getByText("Language distribution")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Methodology" })).toBeVisible();
   await expect(page.getByText("Lines of code")).toBeVisible();
+
+  // documentation + graph export
+  await page.getByRole("link", { name: "Documentation" }).click();
+  await page.waitForURL(/\/repo\/[^/]+\/documentation/);
+  await expect(page.getByRole("heading", { name: "Documentation" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "SVG graph" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "SVG graph" }).click();
+  expect(await download).toBeTruthy();
 });

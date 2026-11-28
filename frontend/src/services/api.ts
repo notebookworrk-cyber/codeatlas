@@ -66,3 +66,24 @@ export function apiPost<T>(path: string, body?: unknown): Promise<T> {
 export function apiDelete<T>(path: string): Promise<T> {
   return api<T>(path, { method: "DELETE" });
 }
+
+export async function apiText(path: string): Promise<string> {
+  const response = await fetch(`${apiBase()}${path}`);
+  if (!response.ok) {
+    throw new ApiRequestError(response.status, {
+      code: "http_error",
+      message: `HTTP ${response.status}`,
+    });
+  }
+  return response.text();
+}
+
+export function downloadText(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
