@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/AppShell";
 import { ArchitecturePage } from "@/features/architecture/ArchitecturePage";
 import { DependenciesPage } from "@/features/dependencies/DependenciesPage";
+import { GitPage } from "@/features/git/GitPage";
 import { ImpactPage } from "@/features/impact/ImpactPage";
 import { OnboardingPage } from "@/features/repositories/OnboardingPage";
 import { RepositoryExplorerPage } from "@/features/repositories/RepositoryExplorerPage";
@@ -19,6 +20,7 @@ export function App() {
         <Route path="repo/:repoId/architecture" element={<ArchitecturePage />} />
         <Route path="repo/:repoId/dependencies" element={<DependenciesPage />} />
         <Route path="repo/:repoId/impact" element={<ImpactPage />} />
+        <Route path="repo/:repoId/git" element={<GitPage />} />
         <Route path="overview" element={<OverviewPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
