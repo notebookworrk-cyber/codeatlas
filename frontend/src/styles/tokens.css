@@ -1,0 +1,59 @@
+/* CODEATLAS design tokens. Dark is default; light overrides. */
+
+@theme {
+  /* spacing scale (4/8/12/16/24/32/40) is provided by Tailwind; radii + type tuned here */
+  --radius-card: 10px;
+  --radius-control: 7px;
+
+  /* dark palette */
+  --color-bg: #101116;
+  --color-sidebar: #14161c;
+  --color-surface: #181a21;
+  --color-elevated: #20232b;
+  --color-hover: #272b35;
+  --color-border: #2b303a;
+  --color-border-strong: #3a4150;
+
+  --color-fg: #f4f5f7;
+  --color-fg-subtle: #959cab;
+  --color-muted: #687181;
+
+  --color-accent: #8c9bfa;
+  --color-accent-strong: #a5b2fc;
+  --color-on-accent: #0e0f14;
+
+  --color-success: #42b883;
+  --color-warning: #e6b15c;
+  --color-error: #e4757a;
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+}
+
+/* Light theme overrides */
+[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #f5f6f8;
+  --color-sidebar: #ffffff;
+  --color-surface: #ffffff;
+  --color-elevated: #f0f2f5;
+  --color-hover: #e9ecf1;
+  --color-border: #e4e7ed;
+  --color-border-strong: #cdd3dc;
+
+  --color-fg: #17191f;
+  --color-fg-subtle: #727a88;
+  --color-muted: #9aa3b2;
+
+  --color-accent: #566fe5;
+  --color-accent-strong: #4458d4;
+  --color-on-accent: #ffffff;
+
+  --color-success: #2f9e6f;
+  --color-warning: #c98a3b;
+  --color-error: #d1545e;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
