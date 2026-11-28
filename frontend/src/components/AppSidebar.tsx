@@ -31,7 +31,7 @@ export function AppSidebar() {
       title: "Workspace",
       items: [
         { label: "Overview", to: current ? `${repoPrefix}/overview` : "/overview", icon: LayoutDashboard, enabled: true },
-        { label: "Architecture", icon: Network, enabled: false },
+        { label: "Architecture", to: current ? `${repoPrefix}/architecture` : undefined, icon: Network, enabled: Boolean(current) },
         { label: "Dependencies", icon: Waypoints, enabled: false },
         { label: "Repository Explorer", to: current ? `${repoPrefix}/explorer` : undefined, icon: Files, enabled: Boolean(current) },
       ],

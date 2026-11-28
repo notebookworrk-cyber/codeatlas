@@ -24,4 +24,15 @@ test("open a local repository, index it, browse files, view source", async ({ pa
 
   await expect(page.getByText("def main").first()).toBeVisible();
   await expect(page.getByText("main.py").first()).toBeVisible();
+
+  // architecture graph
+  await page.getByRole("link", { name: "Architecture" }).click();
+  await page.waitForURL(/\/repo\/[^/]+\/architecture/);
+  await expect(page.getByText("A → B means A depends on B")).toBeVisible();
+  await page.getByLabel("Level").selectOption("file");
+  await expect(page.getByText("main.py").first()).toBeVisible({ timeout: 10_000 });
+
+  // layout switch must not throw
+  await page.getByLabel("Layout").selectOption("force");
+  await expect(page.getByText("A → B means A depends on B")).toBeVisible();
 });

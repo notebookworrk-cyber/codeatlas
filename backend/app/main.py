@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.analysis.scan_service import recover_interrupted_runs
 from app.api.analysis import router as analysis_router
+from app.api.architecture import router as architecture_router
 from app.api.repositories import router as repositories_router
 from app.api.system import router as system_router
 from app.config import APP_NAME, APP_VERSION, get_settings
@@ -71,6 +72,7 @@ def create_app() -> FastAPI:
     app.include_router(system_router)
     app.include_router(repositories_router)
     app.include_router(analysis_router)
+    app.include_router(architecture_router)
 
     return app
 
