@@ -10,6 +10,8 @@ export type DependencyNodeData = {
   out_count: number;
   file_count: number;
   parse_status: string | null;
+  highlight?: string | undefined;
+  dim?: boolean | undefined;
 };
 
 export type DependencyFlowNode = Node<DependencyNodeData, "dependency">;
@@ -25,12 +27,22 @@ const LANG_COLORS: Record<string, string> = {
 export function DependencyNode({ data, selected }: NodeProps<DependencyFlowNode>) {
   const Icon = data.kind === "directory" ? Folder : data.kind === "external" ? Package : FileCode2;
   const color = LANG_COLORS[data.language ?? ""] ?? (data.kind === "external" ? "#687181" : "#959CAB");
+  const highlight = data.highlight;
+  const border = highlight === "direct"
+    ? "border-accent ring-1 ring-accent/40"
+    : highlight === "indirect"
+      ? "border-warning ring-1 ring-warning/30"
+      : highlight === "related"
+        ? "border-success ring-1 ring-success/30"
+        : highlight === "target"
+          ? "border-fg ring-1 ring-fg/30"
+          : selected
+            ? "border-accent ring-1 ring-accent/40"
+            : "border-border hover:border-border-strong";
 
   return (
     <div
-      className={`w-[172px] overflow-hidden rounded-[8px] border bg-surface text-left shadow-sm transition-colors ${
-        selected ? "border-accent ring-1 ring-accent/40" : "border-border hover:border-border-strong"
-      }`}
+      className={`w-[172px] overflow-hidden rounded-[8px] border bg-surface text-left shadow-sm transition-opacity ${border} ${data.dim ? "opacity-30" : ""}`}
     >
       <div className="h-[3px]" style={{ backgroundColor: color }} />
       <div className="flex items-center gap-2 px-2.5 py-2">

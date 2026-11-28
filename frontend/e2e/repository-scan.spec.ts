@@ -35,4 +35,17 @@ test("open a local repository, index it, browse files, view source", async ({ pa
   // layout switch must not throw
   await page.getByLabel("Layout").selectOption("force");
   await expect(page.getByText("A → B means A depends on B")).toBeVisible();
+
+  // dependencies + impact
+  await page.getByRole("link", { name: "Dependencies" }).click();
+  await page.waitForURL(/\/repo\/[^/]+\/dependencies/);
+  await expect(page.getByText("Select a file to inspect its dependencies.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Impact Analysis" }).click();
+  await page.waitForURL(/\/repo\/[^/]+\/impact/);
+  await page.locator("label", { hasText: "lib/util.py" }).getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Analyze Change Impact" }).click();
+  await expect(page.getByText(/^Direct dependents/)).toBeVisible();
+  await expect(page.getByText("main.py").first()).toBeVisible();
+  await expect(page.getByText("Static analysis limitations")).toBeVisible();
 });

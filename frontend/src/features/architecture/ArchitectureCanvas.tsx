@@ -24,11 +24,13 @@ export function ArchitectureCanvas({
   layout,
   onSelect,
   fitToken,
+  highlight,
 }: {
   graph: ArchitectureGraph;
   layout: LayoutKind;
   onSelect: (node: GraphNode | null) => void;
   fitToken: number;
+  highlight?: Record<string, string> | undefined;
 }) {
   const [nodes, setNodes, onNodesChange] = useNodesState<DependencyFlowNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
@@ -47,6 +49,8 @@ export function ArchitectureCanvas({
         out_count: n.outgoing_count,
         file_count: n.file_count,
         parse_status: n.parse_status,
+        highlight: (highlight && highlight[n.path]) || undefined,
+        dim: Boolean(highlight && !highlight[n.path]),
       } satisfies DependencyNodeData,
       position: { x: 0, y: 0 },
     }));
@@ -72,7 +76,7 @@ export function ArchitectureCanvas({
     onSelect(null);
     const frame = requestAnimationFrame(() => void fitView({ padding: 0.2, duration: 250, maxZoom: 1.2 }));
     return () => cancelAnimationFrame(frame);
-  }, [graph, layout, setNodes, setEdges, onSelect, fitView]);
+  }, [graph, layout, highlight, setNodes, setEdges, onSelect, fitView]);
 
   useEffect(() => {
     if (fitToken > 0) void fitView({ padding: 0.2, duration: 250, maxZoom: 1.2 });

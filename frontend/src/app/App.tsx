@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AppShell } from "@/components/AppShell";
 import { ArchitecturePage } from "@/features/architecture/ArchitecturePage";
+import { DependenciesPage } from "@/features/dependencies/DependenciesPage";
+import { ImpactPage } from "@/features/impact/ImpactPage";
 import { OnboardingPage } from "@/features/repositories/OnboardingPage";
 import { RepositoryExplorerPage } from "@/features/repositories/RepositoryExplorerPage";
 import { OverviewPage } from "@/features/overview/OverviewPage";
@@ -15,6 +17,8 @@ export function App() {
         <Route path="repo/:repoId/overview" element={<OverviewPage />} />
         <Route path="repo/:repoId/explorer" element={<RepositoryExplorerPage />} />
         <Route path="repo/:repoId/architecture" element={<ArchitecturePage />} />
+        <Route path="repo/:repoId/dependencies" element={<DependenciesPage />} />
+        <Route path="repo/:repoId/impact" element={<ImpactPage />} />
         <Route path="overview" element={<OverviewPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

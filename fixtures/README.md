@@ -16,5 +16,6 @@ Isolated, minimal repositories with known expected outputs. Tests copy fixtures 
 - `12-symlinks` — symbolic links (created by test; skipped if privileges unavailable).
 - `13-malformed` — Python syntax error plus a valid file.
 - `14-unusual-names` — spaces, dots and non-ASCII filenames.
+- `15-impact` — direct/indirect dependents, a cycle and an unresolved import for impact tests.
 
 Expected analysis results are asserted in `backend/tests/test_analysis.py`. No fake data is used by the application; fixtures are test-only.

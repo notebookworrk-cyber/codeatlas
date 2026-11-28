@@ -32,14 +32,14 @@ export function AppSidebar() {
       items: [
         { label: "Overview", to: current ? `${repoPrefix}/overview` : "/overview", icon: LayoutDashboard, enabled: true },
         { label: "Architecture", to: current ? `${repoPrefix}/architecture` : undefined, icon: Network, enabled: Boolean(current) },
-        { label: "Dependencies", icon: Waypoints, enabled: false },
+        { label: "Dependencies", to: current ? `${repoPrefix}/dependencies` : undefined, icon: Waypoints, enabled: Boolean(current) },
         { label: "Repository Explorer", to: current ? `${repoPrefix}/explorer` : undefined, icon: Files, enabled: Boolean(current) },
       ],
     },
     {
       title: "Intelligence",
       items: [
-        { label: "Impact Analysis", icon: Sparkles, enabled: false },
+        { label: "Impact Analysis", to: current ? `${repoPrefix}/impact` : undefined, icon: Sparkles, enabled: Boolean(current) },
         { label: "Code Health", icon: Hexagon, enabled: false },
         { label: "Git Intelligence", icon: GitBranch, enabled: false },
       ],
